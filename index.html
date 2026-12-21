@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Boost converter PID</title>
+<link rel="preload" href="fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-left">
+    <div class="brand-wrap">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" class="logo-bg"/>
+        <path d="M7 21h5l3-10h3l3 6h4" class="logo-trace"/>
+        <path d="M22 9l3 3-3 3" class="logo-arrow"/>
+      </svg>
+      <div class="brand-txt">
+        <strong class="brand">Boost Converter PID</strong>
+        <span class="brand-sub">12 → 24 V · RP2040 + ESP32-C3</span>
+      </div>
+    </div>
+    <span class="conn" id="conn" role="status" aria-live="polite"><i></i><span>Menghubungkan ke ESP32…</span></span>
+  </div>
+  <div class="top-right">
+    <span class="badge rec" id="rec-badge" hidden>Merekam 0:00</span>
+    <span class="badge" id="state-badge" data-tone="">Belum ada data</span>
+    <span class="badge demo" id="demo-badge" title="Angka berasal dari simulasi di browser, bukan dari board" hidden>Demo</span>
+    <button class="btn sm icon" id="b-theme" type="button" title="Ganti tema" aria-label="Tema: otomatis"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" class="fillc"/></svg></button>
+    <button class="btn sm" id="b-account" title="Akun broker MQTT (EMQX Cloud)" hidden>Akun</button>
+    <button class="stop" id="b-stop" title="Matikan PWM (Esc)">Stop</button>
+  </div>
+</header>
+
+<main>
+  <!-- Status: ringkasan, besaran input, diagram loop -->
+  <section class="panel status" aria-label="Status converter">
+    <dl class="kpis">
+      <div class="kpi hero">
+        <dt>Tegangan output</dt>
+        <dd class="kv"><span id="r-vout">–</span><small>V</small></dd>
+        <dd class="kmeta">
+          <span>Vref <b id="r-vref">–</b> V</span>
+          <span>Selisih <b id="r-err">–</b></span>
+          <span class="tag" id="r-band" data-tone="" hidden></span>
+        </dd>
+      </div>
+      <div class="kpi"><dt>Tegangan input</dt><dd class="kv"><span id="r-vin">–</span><small>V</small></dd><dd class="kmeta">batas UVLO 10.5 V</dd></div>
+      <div class="kpi"><dt>Arus input</dt><dd class="kv"><span id="r-iin">–</span><small>A</small></dd><dd class="kmeta">batas OCP 0.80 A</dd></div>
+      <div class="kpi"><dt>Daya input</dt><dd class="kv"><span id="r-pin">–</span><small>W</small></dd><dd class="kmeta">Vin × Iin (INA226)</dd></div>
+      <div class="kpi">
+        <dt>Duty cycle</dt>
+        <dd class="kv"><span id="r-duty">–</span><small>%</small></dd>
+        <dd class="kmeta meter-row"><span class="meter" aria-hidden="true"><i id="m-duty"></i></span><span>maks 65%</span></dd>
+      </div>
+    </dl>
+
+    <div class="status-line">
+      <div class="summary" id="summary">
+        <span class="pulse" aria-hidden="true"></span>
+        <div>
+          <h1 id="headline">Menunggu data dari converter</h1>
+          <p id="subline">Data masuk 10 kali per detik setelah ESP32 dan RP2040 terhubung.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="fault-bar" id="fault-bar" role="alert" hidden>
+      <div>
+        <strong id="fault-title">Fault</strong>
+        <p id="fault-help"></p>
+      </div>
+      <button class="btn danger" id="b-clr2">Hapus fault</button>
+    </div>
+
+    <div class="loop-scroll">
+      <p class="loop-cap">Diagram loop kendali</p>
+      <svg id="loop" viewBox="0 0 900 112" role="img" aria-labelledby="loop-desc" data-state="idle">
+        <desc id="loop-desc">Vref dibandingkan dengan Vout, selisihnya masuk PID, keluaran PID dibatasi lalu menjadi duty boost converter.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" class="arrowhead"/>
+          </marker>
+        </defs>
+
+        <text x="12" y="30" class="lbl">Vref</text>
+        <text x="12" y="54" class="val" id="lp-vref">–</text>
+        <line x1="100" y1="46" x2="184" y2="46" class="wire" marker-end="url(#arr)"/>
+
+        <circle cx="200" cy="46" r="14" class="node"/>
+        <text x="200" y="51" class="sym">Σ</text>
+        <text x="176" y="36" class="sign">+</text>
+        <text x="207" y="78" class="sign">−</text>
+
+        <line x1="214" y1="46" x2="308" y2="46" class="wire" marker-end="url(#arr)"/>
+        <text x="261" y="36" class="wl" id="lp-err">e –</text>
+
+        <g id="lp-pid" class="block">
+          <rect x="310" y="26" width="100" height="40" rx="5"/>
+          <text x="360" y="51" class="bt">PID</text>
+        </g>
+        <line x1="410" y1="46" x2="478" y2="46" class="wire" marker-end="url(#arr)"/>
+
+        <g id="lp-lim" class="block">
+          <rect x="480" y="26" width="100" height="40" rx="5"/>
+          <polyline points="502,57 518,57 542,35 558,35" class="sat-glyph"/>
+          <text x="530" y="86" class="wl sub" id="lp-lim-txt">batas 0–65%</text>
+        </g>
+        <line x1="580" y1="46" x2="668" y2="46" class="wire" marker-end="url(#arr)"/>
+        <text x="624" y="36" class="wl" id="lp-duty">duty –</text>
+        <text x="624" y="64" class="wl sub" id="lp-duty-mode"></text>
+
+        <g id="lp-plant" class="block">
+          <rect x="670" y="26" width="100" height="40" rx="5"/>
+          <text x="720" y="51" class="bt">Boost</text>
+          <text x="720" y="86" class="wl sub" id="lp-vin">Vin –</text>
+        </g>
+        <line x1="770" y1="46" x2="890" y2="46" class="wire" marker-end="url(#arr)"/>
+        <text x="886" y="18" class="lbl end">Vout</text>
+        <text x="886" y="37" class="val end" id="lp-vout">–</text>
+
+        <polyline points="808,46 808,100 200,100 200,62" class="wire" marker-end="url(#arr)"/>
+      </svg>
+    </div>
+  </section>
+
+  <div class="work">
+    <!-- Grafik -->
+    <section class="panel plots" aria-label="Grafik real-time">
+      <div class="ph">
+        <div class="ph-title">
+          <h2><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 11h3l2-7 3 9 2-5h4"/></svg>Respons tegangan</h2>
+          <span class="meta" id="plot-meta">30 detik terakhir</span>
+        </div>
+        <div class="ph-actions">
+          <div class="legend" aria-hidden="true">
+            <span><i class="sw vout"></i>Vout</span>
+            <span><i class="sw vref"></i>Vref</span>
+            <span><i class="sw band"></i>Pita ±2%</span>
+          </div>
+          <button class="btn sm" id="b-freeze" aria-pressed="false" title="Hentikan grafik sementara untuk membaca respons step">Bekukan</button>
+        </div>
+      </div>
+      <div class="pb plot-body">
+        <div class="plot-wrap">
+          <canvas id="chart-v" data-h="320" aria-label="Grafik Vout dan Vref"></canvas>
+          <div class="tip" id="tip-v" hidden></div>
+        </div>
+        <h3 class="sub-title"><i class="sw duty"></i>Duty cycle</h3>
+        <div class="plot-wrap">
+          <canvas id="chart-d" data-h="160" aria-label="Grafik duty cycle"></canvas>
+          <div class="tip" id="tip-d" hidden></div>
+        </div>
+      </div>
+      <details class="disclosure table-view" id="table-view">
+        <summary>Tabel 10 sampel terakhir</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Waktu</th><th>Vref (V)</th><th>Vout (V)</th><th>Vin (V)</th><th>Iin (A)</th><th>Pin (W)</th><th>Duty (%)</th><th>State</th></tr></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- Kontrol -->
+    <section class="panel controls" aria-label="Kontrol">
+      <div class="ph"><h2><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.5"/></svg>Setpoint</h2><span class="meta">12 sampai 28 V</span></div>
+      <div class="pb">
+        <div class="setpoint">
+          <button class="btn step" id="b-vdown" aria-label="Turunkan Vref 0.5 V">−0.5</button>
+          <label class="sp-val">
+            <input type="text" inputmode="decimal" autocomplete="off" class="num" id="n-vref" min="12" max="28" value="24" aria-label="Vref dalam volt">
+            <span>V</span>
+          </label>
+          <button class="btn step" id="b-vup" aria-label="Naikkan Vref 0.5 V">+0.5</button>
+        </div>
+        <input type="range" id="s-vref" min="12" max="28" step="0.5" value="24" aria-label="Geser Vref" title="Dikirim saat slider dilepas">
+        <div class="chips" role="group" aria-label="Lompat ke Vref">
+          <button class="chip" data-v="15">15 V</button>
+          <button class="chip" data-v="20">20 V</button>
+          <button class="chip" data-v="24">24 V</button>
+          <button class="chip" data-v="28">28 V</button>
+        </div>
+        <button class="btn primary block" id="b-start" title="Menyalakan PID dengan soft-start">Mulai PID</button>
+      </div>
+
+      <div class="ph"><h2><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 12h12"/><circle cx="5.5" cy="4" r="1.8" class="fillc"/><circle cx="10.5" cy="12" r="1.8" class="fillc"/></svg>Gain PID</h2><span class="meta">dikirim ke RP2040</span></div>
+      <div class="pb">
+        <div class="gain">
+          <label for="n-kp">Kp</label>
+          <input type="range" id="s-kp" min="0" max="0.01" step="0.0001" value="0.002" aria-label="Geser Kp">
+          <input type="text" inputmode="decimal" autocomplete="off" class="num" id="n-kp" min="0" max="0.01" value="0.002">
+        </div>
+        <div class="gain">
+          <label for="n-ki">Ki</label>
+          <input type="range" id="s-ki" min="0" max="20" step="0.1" value="3" aria-label="Geser Ki">
+          <input type="text" inputmode="decimal" autocomplete="off" class="num" id="n-ki" min="0" max="20" value="3">
+        </div>
+        <div class="gain">
+          <label for="n-kd">Kd</label>
+          <input type="range" id="s-kd" min="0" max="0.00005" step="0.000001" value="0" aria-label="Geser Kd">
+          <input type="text" inputmode="decimal" autocomplete="off" class="num" id="n-kd" min="0" max="0.00005" value="0">
+        </div>
+        <p class="note" id="pid-note">Aktif di RP2040: belum diketahui</p>
+        <button class="btn block" id="b-pid">Terapkan gain</button>
+      </div>
+
+      <details class="disclosure">
+        <summary>Mode manual (open loop)</summary>
+        <div class="pb">
+          <p class="caution">Pasang beban di output dulu. Tanpa beban, Vout bisa melewati batas aman.
+            Dengan beban 220 Ω converter bekerja di DCM: duty 0.50 bisa menaikkan Vout sampai ±31 V (lewat OVP 30 V).
+            Mulai dari 0.05 dan naikkan pelan-pelan.</p>
+          <div class="gain">
+            <label for="n-duty">Duty</label>
+            <input type="range" id="s-duty" min="0" max="0.5" step="0.01" value="0" aria-label="Geser duty">
+            <input type="text" inputmode="decimal" autocomplete="off" class="num" id="n-duty" min="0" max="0.5" value="0">
+          </div>
+          <button class="btn block" id="b-duty">Kirim duty</button>
+        </div>
+      </details>
+
+      <details class="disclosure">
+        <summary>Kalibrasi dan fault</summary>
+        <div class="pb">
+          <label class="field" for="n-cal">Vout menurut multimeter (V)</label>
+          <div class="inline">
+            <input type="text" inputmode="decimal" autocomplete="off" class="num" id="n-cal" placeholder="contoh 11.72">
+            <button class="btn" id="b-cal">Kalibrasi</button>
+          </div>
+          <p class="note" id="cal-note">Faktor kalibrasi aktif: belum diketahui</p>
+          <button class="btn block" id="b-clr">Hapus fault</button>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <section class="panel analysis" aria-label="Analisis respons step">
+    <div class="ph">
+      <div class="ph-title">
+        <h2><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 13h4V5h3c1 0 1 2 2 2h5"/></svg>Analisis respons step</h2>
+        <span class="meta" id="step-status">Menunggu step</span>
+      </div>
+      <div class="ph-actions">
+        <button class="btn sm" id="b-hist-csv" disabled>Unduh riwayat CSV</button>
+        <button class="btn sm quiet" id="b-hist-clear" disabled>Hapus riwayat</button>
+      </div>
+    </div>
+    <dl class="metrics" id="metrics">
+      <div><dt>Rise time</dt><dd id="m-tr">–</dd><dd class="cmp" id="c-tr"></dd></div>
+      <div><dt>Peak time</dt><dd id="m-tp">–</dd><dd class="cmp" id="c-tp"></dd></div>
+      <div><dt>Overshoot</dt><dd id="m-os">–</dd><dd class="cmp" id="c-os"></dd></div>
+      <div><dt>Settling time (2%)</dt><dd id="m-ts">–</dd><dd class="cmp" id="c-ts"></dd></div>
+      <div><dt>Error steady-state</dt><dd id="m-ess">–</dd><dd class="cmp" id="c-ess"></dd></div>
+    </dl>
+    <div class="pb">
+      <p class="empty" id="hist-empty">Belum ada pengukuran. Saat PID aktif, tekan 20 V lalu 24 V di Setpoint. Hasilnya muncul 5 detik setelah step dan tersimpan di riwayat.</p>
+      <div class="table-scroll flush" id="hist-wrap" hidden>
+        <table class="hist">
+          <thead><tr><th>#</th><th>Kp</th><th>Ki</th><th>Kd</th><th>Step</th><th>Tr (s)</th><th>Tp (s)</th><th>OS (%)</th><th>Ts (s)</th><th>Ess (V)</th><th>Keterangan</th></tr></thead>
+          <tbody id="hist-body"></tbody>
+        </table>
+      </div>
+      <p class="note fine">Definisi sama dengan <code>hitung_kinerja.m</code> (Tr 10–90%, OS dan pita Ts terhadap Vref). Telemetri 10 Hz di dashboard lokal (resolusi 0.1 s) dan 5 Hz di dashboard online (resolusi 0.2 s).</p>
+    </div>
+  </section>
+
+  <section class="panel record" aria-label="Rekaman dan log">
+    <div class="ph">
+      <div class="ph-title">
+        <h2><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6.5l2 1.5-2 1.5M8 9.5h3.5"/></svg>Rekaman dan log</h2>
+        <span class="meta" id="rec-info">Untuk uji step dan uji beban</span>
+      </div>
+      <div class="ph-actions">
+        <button class="btn sm" id="b-rec" aria-pressed="false">Mulai rekam</button>
+        <button class="btn sm" id="b-csv" disabled>Unduh CSV</button>
+      </div>
+    </div>
+    <div class="pb">
+      <h3 class="sub-title first">Log komunikasi</h3>
+      <pre id="log" tabindex="0" aria-label="Log komunikasi"></pre>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Boost Converter PID · PBL Elektronika Daya dan Praktikum IoT</span>
+  <span>RP2040 → UART → ESP32-C3 → WebSocket lokal (10 Hz) atau MQTT EMQX Cloud (5 Hz)</span>
+</footer>
+
+<dialog class="login" id="login" aria-labelledby="login-title">
+  <form id="login-form" method="dialog">
+    <h2 id="login-title">Masuk ke broker MQTT</h2>
+    <p class="note">Dashboard online membaca data dari EMQX Cloud. Pakai username yang dibuat di
+      Access Control → Authentication (bukan email/password akun EMQX-mu).</p>
+    <label class="field" for="l-host">Alamat broker (Address)</label>
+    <input class="num wide" id="l-host" placeholder="contoh x1y2z3a4.ala.asia-southeast1.emqxsl.com" autocomplete="off" spellcheck="false" required>
+    <label class="field" for="l-user">Username</label>
+    <input class="num wide" id="l-user" autocomplete="username" spellcheck="false" required>
+    <label class="field" for="l-pass">Password</label>
+    <input class="num wide" id="l-pass" type="password" autocomplete="current-password" required>
+    <label class="check"><input type="checkbox" id="l-viewer"> Hanya memantau (semua kontrol kecuali Stop dimatikan)</label>
+    <label class="check"><input type="checkbox" id="l-remember"> Ingat di browser ini</label>
+    <p class="caution" id="l-err" role="alert" hidden></p>
+    <div class="login-actions">
+      <button class="btn" type="button" id="l-cancel">Batal</button>
+      <button class="btn primary" type="submit" id="l-go">Masuk</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
