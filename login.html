@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Masuk · Boost converter PID</title>
+<link rel="preload" href="fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="login.css?v=5">
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="9" class="logo-bg"/>
+      <path d="M7 21h5l3-10h3l3 6h4" class="logo-trace"/>
+    </svg>
+    <span>Boost PID</span>
+  </div>
+
+  <h1>Masuk ke dashboard</h1>
+  <p class="sub">Boost converter 12 → 24 V dengan kendali PID digital. Gunakan akun broker MQTT kelompokmu.</p>
+
+  <p class="err" id="l-err" role="alert" hidden></p>
+
+  <form id="login-form" novalidate>
+    <label for="l-user">Username</label>
+    <input id="l-user" autocomplete="username" spellcheck="false" autocapitalize="none" placeholder="operator atau viewer" required>
+
+    <label for="l-pass">Password</label>
+    <div class="pass">
+      <input id="l-pass" type="password" autocomplete="current-password" required>
+      <button type="button" id="l-show" aria-label="Tampilkan password" aria-pressed="false">Lihat</button>
+    </div>
+
+    <label class="check"><input type="checkbox" id="l-viewer"> Hanya memantau (kontrol dimatikan kecuali Stop)</label>
+    <label class="check"><input type="checkbox" id="l-remember"> Ingat saya di browser ini</label>
+
+    <button class="go" type="submit" id="l-go">Masuk</button>
+
+    <details class="adv" id="l-adv">
+      <summary>Pengaturan broker</summary>
+      <label for="l-host">Alamat broker (Address)</label>
+      <input id="l-host" autocomplete="off" spellcheck="false" placeholder="contoh x1y2z3a4.ala.asia-southeast1.emqxsl.com" required>
+      <p class="hint">Akun dibuat di EMQX Cloud → Access Control → Authentication, bukan email akun EMQX.</p>
+    </details>
+  </form>
+
+  <p class="demo">Tanpa board? <a href="index.html?demo">Buka mode demo</a></p>
+</main>
+
+<script src="config.js?v=5"></script>
+<script src="login.js?v=5"></script>
+</body>
+</html>

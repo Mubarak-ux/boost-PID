@@ -636,7 +636,7 @@ const MQTT_JS = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
 const CRED_KEY = 'boost-mqtt-cred';
 const topic = (s) => `${CFG.topicPrefix}/${s}`;
 let mq = null, mqttUp = false, espOnline = false, watchTimer = null;
-let mqttNote = 'Tekan tombol Akun di kanan atas untuk masuk.';
+let mqttNote = 'Belum masuk. Tekan tombol Akun di kanan atas.';
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -660,50 +660,23 @@ function savedCred() {
   catch { return null; }
 }
 
-function openLogin(msg) {
-  const c = savedCred() || {};
-  $('l-host').value = c.host || CFG.mqttHost || '';
-  $('l-user').value = c.user || '';
-  $('l-pass').value = c.pass || '';
-  $('l-viewer').checked = !!c.viewer;
-  $('l-remember').checked = !!localStorage.getItem(CRED_KEY);
-  $('l-err').hidden = !msg;
-  setText($('l-err'), msg || '');
-  $('l-cancel').hidden = !mq;           // halaman login pertama: tidak bisa dilewati
-  $('login').querySelector('.lg-adv').open = !$('l-host').value;   // alamat kosong: buka pengaturan broker
-  if (!$('login').open) $('login').showModal();
-  document.documentElement.classList.add('login-open');
-  ($('l-host').value ? ($('l-user').value ? $('l-pass') : $('l-user')) : $('l-host')).focus();
+// Login ada di halaman terpisah (login.html). Dashboard hanya memakai akun yang sudah tersimpan.
+function clearCred() {
+  try { localStorage.removeItem(CRED_KEY); sessionStorage.removeItem(CRED_KEY); } catch { /* diblokir */ }
 }
-
-$('login-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const c = {
-    host: $('l-host').value.trim().replace(/^[a-z]+:\/\//i, '').replace(/[:/].*$/, ''),
-    user: $('l-user').value.trim(),
-    pass: $('l-pass').value,
-    viewer: $('l-viewer').checked,
-  };
-  if (!c.host || !c.user || !c.pass) return;
-  localStorage.removeItem(CRED_KEY);
-  sessionStorage.removeItem(CRED_KEY);
-  // Tanpa "ingat": disimpan sampai tab ditutup, supaya reload tidak minta login lagi
-  ($('l-remember').checked ? localStorage : sessionStorage).setItem(CRED_KEY, JSON.stringify(c));
-  closeLogin();
-  connectMqtt(c);
-});
-function closeLogin() { $('login').close(); document.documentElement.classList.remove('login-open'); }
-$('l-cancel').onclick = closeLogin;
-// Esc tidak boleh menutup halaman login pertama
-$('login').addEventListener('cancel', (e) => { if (!mq) e.preventDefault(); else document.documentElement.classList.remove('login-open'); });
+function goLogin(msg) {
+  const parts = [];
+  if (QS.has('mqtt')) parts.push('mqtt');
+  if (msg) parts.push('err=' + encodeURIComponent(msg));
+  location.replace('login.html' + (parts.length ? '?' + parts.join('&') : ''));
+}
 $('b-logout').onclick = () => {
   if (!confirm('Keluar dari akun broker? Converter tetap berjalan seperti sekarang.')) return;
-  localStorage.removeItem(CRED_KEY); sessionStorage.removeItem(CRED_KEY);
+  clearCred();
   if (mq) { mq.end(true); mq = null; }
-  mqttUp = false; espOnline = false; setGateway();
-  openLogin();
+  goLogin();
 };
-$('b-account').onclick = () => openLogin();
+$('b-account').onclick = () => { location.href = 'login.html' + (QS.has('mqtt') ? '?mqtt' : ''); };
 
 function setViewer(v) {
   VIEWER = v;
@@ -768,7 +741,8 @@ async function connectMqtt(c) {
       if (mq === client) mq = null;
       mqttNote = 'Username atau password ditolak broker.';
       updateConn();
-      openLogin('Username atau password ditolak broker. Periksa di EMQX Cloud → Access Control → Authentication.');
+      clearCred();
+      goLogin('Username atau password ditolak broker. Periksa username dan password, atau akunnya di EMQX Cloud → Access Control.');
       return;
     }
     log('MQTT: ' + ((err && err.message) || err), '!');
@@ -1235,7 +1209,7 @@ if (DEMO) {
   $('b-logout').hidden = false;
   updateConn();
   const c = savedCred();
-  if (c) connectMqtt(c); else openLogin();
+  if (c) connectMqtt(c); else goLogin();
 } else {
   updateConn();
   connect();
@@ -1287,7 +1261,6 @@ function updateUser() {
 updateUser();
 const setViewerBase = setViewer;
 setViewer = (v) => { setViewerBase(v); updateUser(); };
-$('login-form').addEventListener('submit', () => setTimeout(updateUser, 0));
 
 // selisih terhadap ±10 detik lalu, untuk kartu KPI
 function sampleAgo(sec) {

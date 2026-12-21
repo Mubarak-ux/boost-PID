@@ -1,0 +1,71 @@
+/* Halaman login dashboard Boost PID: latar putih polos, satu kolom di tengah. */
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url(fonts/barlow-400.woff2) format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url(fonts/barlow-500.woff2) format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url(fonts/barlow-600.woff2) format("woff2"); }
+
+:root {
+  --ink: #1d1d24; --ink-2: #62626e; --ink-3: #9696a2;
+  --border: #dcdce3; --line: #ececf1;
+  --accent: #f26b1d; --btn: #c8460d;
+  --err: #b42324; --err-bg: #fdeced;
+  --font: "Barlow", system-ui, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; background: #fff; }
+body {
+  display: grid; place-items: center; min-height: 100vh; padding: 32px 20px;
+  color: var(--ink); font: 400 15px/1.5 var(--font); -webkit-font-smoothing: antialiased;
+}
+.wrap { width: min(380px, 100%); }
+
+.brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
+.logo { width: 36px; height: 36px; }
+.logo-bg { fill: var(--accent); }
+.logo-trace { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+h1 { margin: 32px 0 6px; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+.sub { margin: 0 0 24px; color: var(--ink-2); }
+
+label { display: block; margin: 16px 0 6px; font-size: 14px; font-weight: 500; }
+input:not([type=checkbox]) {
+  width: 100%; height: 46px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 10px; background: #fff;
+  color: var(--ink); font: 500 15px var(--font);
+}
+input:not([type=checkbox]):hover { border-color: #c4c4cc; }
+input:not([type=checkbox]):focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+input::placeholder { color: var(--ink-3); font-weight: 400; }
+input[aria-invalid="true"] { border-color: var(--err); }
+
+.pass { position: relative; }
+.pass input { padding-right: 72px; }
+.pass button {
+  position: absolute; top: 6px; right: 6px; height: 34px; padding: 0 12px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--ink-2);
+  font: 500 13px var(--font); cursor: pointer;
+}
+.pass button:hover { background: #f4f4f7; color: var(--ink); }
+
+.check { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 14px; font-weight: 400; color: var(--ink-2); cursor: pointer; }
+.check input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+
+.go {
+  width: 100%; height: 48px; margin-top: 24px;
+  border: 0; border-radius: 10px; background: var(--btn); color: #fff;
+  font: 600 16px var(--font); cursor: pointer;
+}
+.go:hover { filter: brightness(1.08); }
+.go:disabled { filter: none; opacity: .6; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.err { margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: var(--err-bg); color: var(--err); font-size: 14px; }
+
+.adv { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); }
+.adv summary { cursor: pointer; font-size: 14px; color: var(--ink-2); }
+.adv summary:hover { color: var(--ink); }
+.adv label { margin-top: 12px; }
+.hint { margin: 8px 0 0; font-size: 13px; color: var(--ink-3); }
+
+.demo { margin: 28px 0 0; text-align: center; font-size: 14px; color: var(--ink-2); }
+.demo a { color: #b8430b; font-weight: 600; }

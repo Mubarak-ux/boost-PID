@@ -621,65 +621,6 @@ code { font: 12px var(--mono); }
   * { transition: none !important; animation: none !important; }
 }
 
-/* ---------- halaman login (mode online) ---------- */
-html.login-open, html.login-open body { overflow: hidden; }
-dialog.login {
-  width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0;
-  border: 0; border-radius: 0; background: var(--page); color: var(--ink);
-}
-dialog.login::backdrop { background: var(--page); }
-.lg-wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); height: 100%; }
-
-.lg-hero {
-  position: relative; display: flex; flex-direction: column; gap: 28px;
-  padding: 44px 52px; overflow: hidden;
-  background: #c8460d; color: #fff;
-}
-.lg-brand { display: flex; align-items: center; gap: 12px; font-size: 20px; }
-.lg-brand .logo { width: 40px; height: 40px; }
-.lg-logo-bg { fill: #fff; }
-.lg-trace { stroke: #c8460d !important; }
-.lg-copy { margin-top: auto; max-width: 30em; }
-.lg-copy h2 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; }
-.lg-copy p { margin-top: 12px; font-size: 16px; color: rgb(255 255 255 / .85); }
-.lg-art { width: 100%; max-width: 460px; height: auto; }
-.lg-art path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.lg-grid { stroke: rgb(255 255 255 / .14); stroke-width: 1; }
-.lg-ref { stroke: rgb(255 255 255 / .55); stroke-width: 1.5; stroke-dasharray: 6 5; }
-.lg-line { stroke: #fff; stroke-width: 3; }
-.lg-dot { fill: #fff; stroke: #c8460d; stroke-width: 3; }
-.lg-feats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: rgb(255 255 255 / .85); }
-.lg-feats b { color: #fff; font-weight: 600; margin-right: 4px; }
-
-.lg-form-side { display: grid; place-items: center; padding: 40px 24px; overflow-y: auto; background: var(--surface); }
-.lg-form { width: min(380px, 100%); }
-.lg-form h2 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
-.lg-sub { margin: 4px 0 24px; color: var(--ink-2); }
-.lg-form .field { margin-top: 14px; font-weight: 500; color: var(--ink); }
-.lg-form input.num.wide { height: 46px; padding: 0 14px; font-size: 15px; text-align: left; border-radius: 12px; }
-.lg-form .check { margin-top: 14px; }
-.lg-form .btn.primary { height: 48px; margin-top: 24px; font-size: 16px; border-radius: 12px; }
-.lg-form .btn.quiet { margin-top: 8px; }
-.lg-form .caution { margin: 16px 0 0; }
-.lg-adv { margin-top: 18px; border-top: 1px solid var(--grid); padding-top: 12px; }
-.lg-adv summary { cursor: pointer; font-size: 13px; color: var(--ink-2); font-weight: 500; }
-.lg-adv summary:hover { color: var(--ink); }
-.lg-adv .note { margin: 8px 0 0; font-size: 12px; }
-.lg-demo { margin-top: 20px; text-align: center; font-size: 13px; color: var(--ink-2); }
-.lg-demo a { color: var(--accent-ink); font-weight: 600; }
-input.num.wide { text-align: left; }
-.check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--ink-2); cursor: pointer; }
-.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
-
-@media (max-width: 860px) {
-  .lg-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; overflow-y: auto; }
-  .lg-hero { padding: 24px; gap: 16px; }
-  .lg-copy { margin-top: 0; }
-  .lg-copy h2 { font-size: 22px; }
-  .lg-copy p, .lg-art, .lg-feats { display: none; }
-  .lg-form-side { place-items: start center; padding: 28px 20px; }
-}
-
 @media (forced-colors: active) {
   .stop, .badge, .tag, .card, .pt { border: 1px solid ButtonText; }
   .meter i, .b-fill { background: Highlight; }

@@ -6,7 +6,18 @@
 <meta name="color-scheme" content="light dark">
 <title>Boost converter PID</title>
 <link rel="preload" href="fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5">
+<script>
+  // Mode online tanpa akun tersimpan: langsung ke halaman login (sebelum dashboard sempat tampil)
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var demo = location.protocol === 'file:' || q.has('demo');
+    var online = !demo && (location.protocol === 'https:' || q.has('mqtt'));
+    var c = null;
+    try { c = localStorage.getItem('boost-mqtt-cred') || sessionStorage.getItem('boost-mqtt-cred'); } catch (e) {}
+    if (online && !c) location.replace('login.html' + (q.has('mqtt') ? '?mqtt' : ''));
+  })();
+</script>
 </head>
 <body>
 
@@ -447,60 +458,8 @@
   </div>
 </div>
 
-<dialog class="login" id="login" aria-labelledby="login-title">
-  <div class="lg-wrap">
-    <section class="lg-hero" aria-hidden="true">
-      <div class="lg-brand">
-        <svg class="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" class="lg-logo-bg"/><path d="M7 21h5l3-10h3l3 6h4" class="logo-trace lg-trace"/></svg>
-        <strong>Boost PID</strong>
-      </div>
-      <div class="lg-copy">
-        <h2>Boost converter 12 → 24 V dengan kendali PID digital</h2>
-        <p>Pantau Vout, Vin, arus, dan duty secara langsung, lalu atur setpoint dan gain dari mana saja.</p>
-      </div>
-      <svg class="lg-art" viewBox="0 0 320 120">
-        <path class="lg-grid" d="M0 30h320M0 60h320M0 90h320"/>
-        <path class="lg-ref" d="M0 96h70V34h250"/>
-        <path class="lg-line" d="M0 96h70c6 0 8-58 22-62s14 2 24 0 20-1 30 0 60 0 174 0"/>
-        <circle class="lg-dot" cx="300" cy="34" r="5"/>
-      </svg>
-      <ul class="lg-feats">
-        <li><b>RP2040</b> PID 10 kHz, PWM 300 kHz</li>
-        <li><b>ESP32-C3</b> telemetri lewat MQTT</li>
-        <li><b>EMQX Cloud</b> koneksi terenkripsi TLS</li>
-      </ul>
-    </section>
 
-    <section class="lg-form-side">
-      <form id="login-form" method="dialog" class="lg-form">
-        <h2 id="login-title">Masuk</h2>
-        <p class="lg-sub">Gunakan akun broker MQTT kelompokmu.</p>
-
-        <label class="field" for="l-user">Username</label>
-        <input class="num wide" id="l-user" autocomplete="username" spellcheck="false" placeholder="operator atau viewer" required>
-        <label class="field" for="l-pass">Password</label>
-        <input class="num wide" id="l-pass" type="password" autocomplete="current-password" required>
-
-        <label class="check"><input type="checkbox" id="l-viewer"> Hanya memantau (kontrol dimatikan kecuali Stop)</label>
-        <label class="check"><input type="checkbox" id="l-remember"> Ingat saya di browser ini</label>
-
-        <details class="lg-adv">
-          <summary>Pengaturan broker</summary>
-          <label class="field" for="l-host">Alamat broker (Address)</label>
-          <input class="num wide" id="l-host" placeholder="contoh x1y2z3a4.ala.asia-southeast1.emqxsl.com" autocomplete="off" spellcheck="false" required>
-          <p class="note">Akun dibuat di EMQX Cloud → Access Control → Authentication, bukan email akun EMQX.</p>
-        </details>
-
-        <p class="caution" id="l-err" role="alert" hidden></p>
-        <button class="btn primary block" type="submit" id="l-go">Masuk ke dashboard</button>
-        <button class="btn quiet block" type="button" id="l-cancel" hidden>Kembali ke dashboard</button>
-        <p class="lg-demo">Tanpa board? <a href="?demo">Buka mode demo</a></p>
-      </form>
-    </section>
-  </div>
-</dialog>
-
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
