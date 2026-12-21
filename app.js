@@ -9,7 +9,8 @@
  */
 'use strict';
 
-const WINDOW_S = 30;
+let WINDOW_S = 30;          // rentang grafik, bisa 30 / 120 / 300 s
+const BUFFER_S = 300;       // telemetri yang disimpan untuk grafik (5 menit)
 const DUTY_LIMIT = 0.65;   // sama dengan DUTY_MAX_PID di firmware RP2040
 const $ = (id) => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
@@ -30,7 +31,9 @@ let lastTelAt = 0;
 let frozen = null;          // salinan buffer saat grafik dibekukan
 let hover = null;           // { t, chart } saat kursor di atas grafik
 let dirty = true;
-const stepMarkers = [];   // { t, label } penanda step di grafik Vout
+const stepMarkers = [];
+let runSince = null, lastDonutAt = 0;   // tampilan v3: waktu jalan, donut
+const GAUGE_MAX = 30;                    // skala gauge Vout (OVP 30 V)   // { t, label } penanda step di grafik Vout
 
 const nowS = () => (performance.now() - t0) / 1000;
 const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
@@ -141,11 +144,11 @@ class Chart {
 
     // label sumbu X
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    const tick = pw < 420 ? 10 : 5;
+    const tick = (WINDOW_S <= 30 ? 5 : WINDOW_S <= 120 ? 20 : 60) * (pw < 420 ? 2 : 1);
     for (let s = 0; s <= WINDOW_S; s += tick) {
       const xx = pad.l + pw * (1 - s / WINDOW_S);
       ctx.textAlign = s === 0 ? 'right' : s === WINDOW_S ? 'left' : 'center';
-      ctx.fillText(s === 0 ? (frozen ? 'dibekukan' : 'sekarang') : `−${s} s`, xx, h - pad.b + 8);
+      ctx.fillText(s === 0 ? (frozen ? 'dibekukan' : 'sekarang') : s >= 60 && s % 60 === 0 ? `−${s / 60} mnt` : `−${s} s`, xx, h - pad.b + 8);
     }
 
     // garis batas (mis. duty maks)
@@ -319,8 +322,8 @@ function readCss() {
 let css = readCss();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { css = readCss(); dirty = true; });
 
-/* Tombol tema: otomatis (ikut OS) → terang → gelap. Disimpan di browser. */
-const THEMES = ['auto', 'light', 'dark'];
+/* Tombol tema: terang (bawaan) → gelap → otomatis (ikut OS). Disimpan di browser. */
+const THEMES = ['light', 'dark', 'auto'];
 const THEME_NAMES = { auto: 'otomatis', light: 'terang', dark: 'gelap' };
 function applyTheme(t) {
   if (t === 'auto') delete document.documentElement.dataset.theme;
@@ -329,8 +332,8 @@ function applyTheme(t) {
   if (b) { b.setAttribute('aria-label', `Tema: ${THEME_NAMES[t]}`); b.title = `Tema: ${THEME_NAMES[t]} (klik untuk ganti)`; }
   css = readCss(); dirty = true;
 }
-let theme = (() => { try { return localStorage.getItem('boost-theme') || 'auto'; } catch { return 'auto'; } })();
-if (!THEMES.includes(theme)) theme = 'auto';
+let theme = (() => { try { return localStorage.getItem('boost-theme') || 'light'; } catch { return 'light'; } })();
+if (!THEMES.includes(theme)) theme = 'light';
 applyTheme(theme);
 $('b-theme')?.addEventListener('click', () => {
   theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
@@ -340,12 +343,20 @@ $('b-theme')?.addEventListener('click', () => {
 window.addEventListener('resize', () => { chartV.resize(); chartD.resize(); dirty = true; });
 document.fonts?.ready.then(() => { dirty = true; });
 
+function visibleWindow(buf) {
+  if (!buf.length) return buf;
+  const tEnd = buf[buf.length - 1].t - WINDOW_S;
+  let i = 0;
+  while (i < buf.length && buf[i].t < tEnd) i++;
+  return i ? buf.slice(i) : buf;
+}
+
 function renderLoop() {
   if (dirty) {
     dirty = false;
-    const view = frozen || buffer;
-    chartV.draw(view, css);
-    chartD.draw(view, css);
+    const vis = visibleWindow(frozen || buffer);
+    chartV.draw(vis, css);
+    chartD.draw(vis, css);
   }
   requestAnimationFrame(renderLoop);
 }
@@ -444,6 +455,7 @@ function updateSummary() {
   setText($('r-iin'), p ? f(p.iin, 3) : '–');
   setText($('r-pin'), p ? f(p.pin, 2) : '–');
   updateKpi(p);
+  updateExtras(p);
 
   // badge state di header
   const b = $('state-badge');
@@ -549,8 +561,8 @@ function onTelemetry(d) {
 
   stepTrack(p, buffer[buffer.length - 1]);
   buffer.push(p);
-  while (buffer.length && p.t - buffer[0].t > WINDOW_S) buffer.shift();
-  while (stepMarkers.length && p.t - stepMarkers[0].t > WINDOW_S) stepMarkers.shift();
+  while (buffer.length && p.t - buffer[0].t > BUFFER_S) buffer.shift();
+  while (stepMarkers.length && p.t - stepMarkers[0].t > BUFFER_S) stepMarkers.shift();
   updateChips(p);
   if (!frozen) dirty = true;
 
@@ -890,7 +902,7 @@ $('b-freeze').onclick = () => {
     frozen = null;
     b.textContent = 'Bekukan';
     b.setAttribute('aria-pressed', 'false');
-    setText($('plot-meta'), '30 detik terakhir');
+    setText($('plot-meta'), rangeLabel());
   } else {
     frozen = buffer.slice();
     b.textContent = 'Lanjutkan';
@@ -1044,6 +1056,7 @@ function renderHistory() {
   $('hist-wrap').hidden = history.length === 0;
   $('b-hist-csv').disabled = $('b-hist-clear').disabled = history.length === 0;
   const g = (v, d) => v === null ? '?' : String(+(+v).toFixed(d));
+  renderBars();
   $('hist-body').innerHTML = history.slice().reverse().map((h, i) => `<tr class="${i === 0 ? 'latest' : ''}">
     <td>${h.no}</td><td>${g(h.kp, 4)}</td><td>${g(h.ki, 2)}</td><td>${g(h.kd, 6)}</td>
     <td>${f(h.r0, 1)} → ${f(h.r1, 1)}</td>
@@ -1213,3 +1226,166 @@ if (DEMO) {
   updateConn();
   connect();
 }
+
+
+/* ======================= Tampilan v3: halaman, gauge, donut, proteksi ======================= */
+const VIEWS = { monitor: 'Dashboard utama', tuning: 'Tuning PID', analisis: 'Analisis respons step', rekaman: 'Rekaman dan log' };
+function showView(v) {
+  if (!VIEWS[v]) v = 'monitor';
+  document.querySelectorAll('[data-panel]').forEach((el) => { el.hidden = el.dataset.panel !== v; });
+  document.querySelectorAll('.nav-a').forEach((a) => {
+    if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  setText($('page-title'), VIEWS[v]);
+  chartV.resize(); chartD.resize(); dirty = true;
+}
+window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+showView(location.hash.slice(1));
+
+// rentang grafik
+function rangeLabel() { return WINDOW_S < 60 ? `${WINDOW_S} detik terakhir` : `${WINDOW_S / 60} menit terakhir`; }
+document.querySelectorAll('[data-range]').forEach((b) => {
+  b.onclick = () => {
+    WINDOW_S = +b.dataset.range;
+    document.querySelectorAll('[data-range]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    if (!frozen) setText($('plot-meta'), rangeLabel());
+    lastDonutAt = 0; dirty = true;
+  };
+});
+
+// tanggal dan jam di header
+function tickClock() {
+  const d = new Date();
+  setText($('page-date'), d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
+    ' · ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+}
+tickClock(); setInterval(tickClock, 15000);
+
+// kartu pengguna di sidebar
+function updateUser() {
+  const c = ONLINE ? savedCred() : null;
+  const name = DEMO ? 'demo' : ONLINE ? (c?.user || 'belum masuk') : 'operator lokal';
+  setText($('u-name'), name);
+  setText($('u-avatar'), name.charAt(0).toUpperCase());
+  setText($('u-role'), VIEWER ? 'Pemantau' : 'Operator');
+  setText($('u-link'), DEMO ? 'Simulasi di browser' : ONLINE ? 'MQTT EMQX Cloud · 5 Hz' : 'WebSocket lokal · 10 Hz');
+}
+updateUser();
+const setViewerBase = setViewer;
+setViewer = (v) => { setViewerBase(v); updateUser(); };
+$('login-form').addEventListener('submit', () => setTimeout(updateUser, 0));
+
+// selisih terhadap ±10 detik lalu, untuk kartu KPI
+function sampleAgo(sec) {
+  if (buffer.length < 2) return null;
+  const i = nearestIndex(buffer, buffer[buffer.length - 1].t - sec);
+  const p = buffer[i];
+  return buffer[buffer.length - 1].t - p.t > sec * 0.6 ? p : null;
+}
+function setDelta(id, cur, old, d, unit) {
+  const el = $(id);
+  if (cur === null || old === null || old === undefined) { setText(el, '–'); return; }
+  const dv = cur - old;
+  const tol = 0.5 * 10 ** -d;
+  const cls = Math.abs(dv) < tol ? '' : dv > 0 ? 'up' : 'down';
+  const txt = Math.abs(dv) < tol ? 'tetap vs 10 s lalu' : `${f(Math.abs(dv), d)} ${unit} vs 10 s lalu`;
+  if (el.textContent !== txt || el.firstElementChild?.className !== cls) el.innerHTML = `<span class="${cls}">${txt}</span>`;
+}
+
+const gaugePt = (v, r) => {
+  const a = Math.PI * (1 - Math.min(GAUGE_MAX, Math.max(0, v)) / GAUGE_MAX);
+  return [120 + r * Math.cos(a), 126 - r * Math.sin(a)];
+};
+function updateExtras(p) {
+  const live = !!p && wsOpen && rpLinkOk !== false;
+  const old = live ? sampleAgo(10) : null;
+  setDelta('d-vout', live ? p.vout : null, old?.vout, 2, 'V');
+  setDelta('d-vin', live ? p.vin : null, old?.vin, 2, 'V');
+  setDelta('d-iin', live ? p.iin : null, old?.iin, 3, 'A');
+  setDelta('d-pin', live ? p.pin : null, old?.pin, 2, 'W');
+  setText($('d-vref'), !live ? '–' : p.state === 2 ? 'PID aktif' : p.state === 1 ? 'mode manual' : p.state === 3 ? 'fault' : 'converter mati');
+
+  // waktu jalan sejak START
+  const running = live && (p.state === 1 || p.state === 2);
+  if (running && runSince === null) runSince = p.t;
+  if (!running) runSince = null;
+  if (running) {
+    const s = Math.max(0, p.t - runSince);
+    setText($('r-up'), s < 60 ? `${Math.floor(s)} s` : s < 3600 ? `${Math.floor(s / 60)} m ${Math.floor(s % 60)} s` : `${Math.floor(s / 3600)} j ${Math.floor(s / 60 % 60)} m`);
+    setText($('d-up'), p.state === 2 ? 'sejak Mulai PID' : 'sejak mode manual');
+  } else {
+    setText($('r-up'), '–');
+    setText($('d-up'), live && p.state === 3 ? 'berhenti karena fault' : 'converter mati');
+  }
+
+  // gauge
+  const v = p ? p.vout : 0;
+  $('g-arc').setAttribute('stroke-dasharray', `${(Math.min(GAUGE_MAX, Math.max(0, v)) / GAUGE_MAX * 100).toFixed(2)} 100`);
+  setText($('g-num'), p ? f(p.vout, 2) : '–');
+  setText($('g-vref'), p ? `${f(p.vref, 1)} V` : '–');
+  const ref = $('g-ref');
+  if (p) {
+    const [x1, y1] = gaugePt(p.vref, 84), [x2, y2] = gaugePt(p.vref, 108);
+    ref.setAttribute('x1', x1.toFixed(1)); ref.setAttribute('y1', y1.toFixed(1));
+    ref.setAttribute('x2', x2.toFixed(1)); ref.setAttribute('y2', y2.toFixed(1));
+  }
+  ref.style.display = p ? '' : 'none';
+
+  updateProtection(live ? p : null);
+  if (performance.now() - lastDonutAt > 500) { lastDonutAt = performance.now(); updateDonut(); }
+}
+
+function setTile(key, value, status, tone) {
+  setText($('pv-' + key), value);
+  setText($('ps-' + key), status);
+  const t = $('pt-' + key);
+  if (t.dataset.tone !== tone) t.dataset.tone = tone;
+}
+function updateProtection(p) {
+  if (!p) { for (const k of ['ovp', 'uvlo', 'ocp', 'fb']) setTile(k, '–', 'tidak ada data', ''); return; }
+  const trip = (code) => p.state === 3 && p.fault === code;
+  setTile('ovp', `${f(p.vout, 1)} V`, trip(1) ? 'Trip' : p.vout > 28 ? 'Dekat batas' : 'Aman', trip(1) ? 'crit' : p.vout > 28 ? 'warn' : 'good');
+  setTile('uvlo', `${f(p.vin, 1)} V`, trip(3) ? 'Trip' : p.vin < 11.5 ? 'Dekat batas' : 'Aman', trip(3) ? 'crit' : p.vin < 11.5 ? 'warn' : 'good');
+  setTile('ocp', `${f(p.iin, 3)} A`, trip(4) ? 'Trip' : p.iin > 0.64 ? 'Dekat batas' : 'Aman', trip(4) ? 'crit' : p.iin > 0.64 ? 'warn' : 'good');
+  const run = p.state === 1 || p.state === 2;
+  setTile('fb', run ? `${f(p.vout, 1)} V` : 'siaga', trip(2) ? 'Trip' : run ? 'Terbaca' : 'Siaga', trip(2) ? 'crit' : run ? 'good' : '');
+}
+
+function updateDonut() {
+  const vis = visibleWindow(frozen || buffer);
+  let inB = 0, outB = 0, off = 0;
+  for (const q of vis) {
+    if (q.state !== 2) off++;
+    else if (Math.abs(q.vout - q.vref) <= 0.02 * q.vref) inB++;
+    else outB++;
+  }
+  const n = inB + outB, all = vis.length || 1;
+  const pct = n ? inB / n * 100 : 0;
+  $('dn-arc').setAttribute('stroke-dasharray', `${pct.toFixed(1)} 100`);
+  setText($('dn-num'), n ? `${f(pct, pct >= 99.95 || pct < 10 ? 0 : 1)}%` : '–');
+  const secs = (k) => `${f(k / TEL_HZ, 1)} s`;
+  setText($('dn-in'), n ? secs(inB) : '–');
+  setText($('dn-out'), n ? secs(outB) : '–');
+  setText($('dn-off'), vis.length ? `${Math.round(off / all * 100)}%` : '–');
+  setText($('dn-meta'), `selama PID aktif · ${rangeLabel()}`);
+}
+
+// batang per percobaan (6 terakhir)
+function renderBars() {
+  const last = history.slice(-6).reverse();
+  const draw = (id, key, fmt) => {
+    const el = $(id);
+    const vals = last.map((h) => (Number.isFinite(h[key]) ? h[key] : null));
+    const max = Math.max(...vals.filter((v) => v !== null), 0) || 1;
+    el.innerHTML = last.length ? last.map((h, i) => {
+      const v = vals[i];
+      const w = v === null ? 0 : Math.max(2, v / max * 100);
+      return `<li><span class="b-no">${h.no}</span><span class="b-body"><span class="b-lbl">${f(h.r0, 1)} → ${f(h.r1, 1)} V · Kp ${h.kp ?? '?'} · Ki ${h.ki ?? '?'}</span>` +
+        `<span class="b-track"><span class="b-fill" style="width:${w.toFixed(1)}%"></span></span></span><span class="b-val">${fmt(v, h)}</span></li>`;
+    }).join('') : '<li class="b-empty">Belum ada percobaan.</li>';
+  };
+  draw('bars-os', 'os', (v) => v === null ? '–' : `${f(v, 1)}%`);
+  draw('bars-ts', 'ts', (v) => v === null ? 'belum' : v < 0.1 ? '< 0.1 s' : `${f(v, 2)} s`);
+}
+renderBars();
+updateExtras(latest);
