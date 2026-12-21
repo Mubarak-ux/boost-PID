@@ -669,7 +669,10 @@ function openLogin(msg) {
   $('l-remember').checked = !!localStorage.getItem(CRED_KEY);
   $('l-err').hidden = !msg;
   setText($('l-err'), msg || '');
+  $('l-cancel').hidden = !mq;           // halaman login pertama: tidak bisa dilewati
+  $('login').querySelector('.lg-adv').open = !$('l-host').value;   // alamat kosong: buka pengaturan broker
   if (!$('login').open) $('login').showModal();
+  document.documentElement.classList.add('login-open');
   ($('l-host').value ? ($('l-user').value ? $('l-pass') : $('l-user')) : $('l-host')).focus();
 }
 
@@ -686,10 +689,20 @@ $('login-form').addEventListener('submit', (e) => {
   sessionStorage.removeItem(CRED_KEY);
   // Tanpa "ingat": disimpan sampai tab ditutup, supaya reload tidak minta login lagi
   ($('l-remember').checked ? localStorage : sessionStorage).setItem(CRED_KEY, JSON.stringify(c));
-  $('login').close();
+  closeLogin();
   connectMqtt(c);
 });
-$('l-cancel').onclick = () => $('login').close();
+function closeLogin() { $('login').close(); document.documentElement.classList.remove('login-open'); }
+$('l-cancel').onclick = closeLogin;
+// Esc tidak boleh menutup halaman login pertama
+$('login').addEventListener('cancel', (e) => { if (!mq) e.preventDefault(); else document.documentElement.classList.remove('login-open'); });
+$('b-logout').onclick = () => {
+  if (!confirm('Keluar dari akun broker? Converter tetap berjalan seperti sekarang.')) return;
+  localStorage.removeItem(CRED_KEY); sessionStorage.removeItem(CRED_KEY);
+  if (mq) { mq.end(true); mq = null; }
+  mqttUp = false; espOnline = false; setGateway();
+  openLogin();
+};
 $('b-account').onclick = () => openLogin();
 
 function setViewer(v) {
@@ -1219,6 +1232,7 @@ if (DEMO) {
   setInterval(() => onTelemetry(sim.step()), 100);
 } else if (ONLINE) {
   $('b-account').hidden = false;
+  $('b-logout').hidden = false;
   updateConn();
   const c = savedCred();
   if (c) connectMqtt(c); else openLogin();
