@@ -1,7 +1,8 @@
 /* Boost converter PID — tampilan dashboard v3
  * Gabungan dua referensi: kerangka admin (sidebar, kartu KPI ber-ikon, grafik besar, kotak status)
  * dan elemen infografis (gauge Vout, donut "dalam pita").
- * Aksen oranye. Warna data: Vout oranye, duty biru (pasangan lolos uji buta warna),
+ * Tema langit mengikuti halaman login: latar biru lembut, kartu putih semi-kaca, tombol utama hitam,
+ * aksen biru. Warna data: Vout biru, duty oranye (pasangan lolos uji buta warna),
  * Vref garis acuan putus-putus abu. Status hijau/kuning/merah selalu disertai teks.
  *
  * Skala:  teks 12 / 13 / 14 / 16 / 18 / 22 / 26 / 40 px
@@ -15,27 +16,34 @@
 
 :root {
   color-scheme: light;
-  --page:      #f6f6f8;
+  --page:      #eef5fb;
+  --page-bg:   linear-gradient(180deg, #c4e0f5 0, #dcecf8 260px, #eef5fb 640px, #f5f9fc 100%);
+  --card:      rgb(255 255 255 / .9);     /* kartu putih semi-kaca seperti halaman login */
+  --card-line: rgb(255 255 255 / .95);
+  --glass:     rgb(255 255 255 / .62);    /* sidebar dan header */
   --surface:   #ffffff;
-  --surface-2: #f7f7f9;
-  --surface-3: #eeeef2;
-  --ink:       #1d1d24;
-  --ink-2:     #62626e;
-  --ink-3:     #9696a2;
-  --border:    #e7e7ec;
-  --grid:      #efeff3;
-  --axis:      #cfcfd7;
-  --shadow:    0 1px 2px rgb(20 20 40 / .04), 0 4px 14px rgb(20 20 40 / .04);
+  --surface-2: #f3f6fa;
+  --surface-3: #e9eef4;
+  --ink:       #14161b;
+  --ink-2:     #5c6370;
+  --ink-3:     #9aa1ad;
+  --border:    #e2e8ef;
+  --grid:      #edf1f5;
+  --axis:      #cdd5df;
+  --shadow:    0 1px 2px rgb(40 90 140 / .05), 0 10px 28px rgb(40 90 140 / .08);
 
-  --accent:     #f26b1d;     /* oranye merek: ikon, garis aktif, menu aktif */
-  --accent-ink: #b8430b;     /* teks oranye di atas putih (>= 4.5:1) */
-  --accent-bg:  #fff1e7;     /* latar ikon dan menu aktif */
-  --btn:        #c8460d;     /* tombol utama, teks putih >= 4.5:1 */
+  --accent:     #2b7fd8;     /* biru langit: ikon, menu aktif, garis aktif */
+  --accent-ink: #1d63ad;     /* teks biru di atas putih (>= 4.5:1) */
+  --accent-bg:  #e6f1fc;
+  --btn:        #1b1c21;     /* tombol utama hitam seperti "Masuk" di halaman login */
   --btn-ink:    #ffffff;
+  --btn-grad:   linear-gradient(180deg, #3b3d46 0%, #1b1c21 100%);
+  --brand:      #14161b;     /* logo dan avatar */
+  --brand-ink:  #ffffff;
 
-  --vout: #f26b1d;
-  --vref: #62626e;           /* garis acuan: putus-putus, warna teks sekunder */
-  --duty: #257de0;
+  --vout: #2272d6;           /* pasangan biru/oranye lolos uji buta warna (dataviz validator) */
+  --vref: #5c6370;           /* garis acuan: putus-putus, warna teks sekunder */
+  --duty: #e8700f;
 
   --good:      #0aac23;
   --good-ink:  #006c10;
@@ -47,8 +55,8 @@
   --crit-ink:  #b42324;
   --crit-bg:   #fdeced;
 
-  --band: rgb(29 29 36 / .06);
-  --focus: #f26b1d;
+  --band: rgb(20 22 27 / .06);
+  --focus: #2b7fd8;
   --font: "Barlow", system-ui, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --side-w: 236px;
@@ -57,25 +65,32 @@
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --page:      #0e0f12;
-    --surface:   #16181d;
-    --surface-2: #1c1f25;
-    --surface-3: #252830;
-    --ink:       #ececf1;
-    --ink-2:     #a3a3b0;
-    --ink-3:     #70707c;
-    --border:    #26292f;
-    --grid:      #22252b;
-    --axis:      #3a3d46;
-    --shadow:    0 1px 2px rgb(0 0 0 / .3);
-    --accent:     #f47a2c;
-    --accent-ink: #ff9a5c;
-    --accent-bg:  #2c1d13;
-    --btn:        #f47a2c;
-    --btn-ink:    #1a0c03;
-    --vout: #e76624;
-    --vref: #a3a3b0;
-    --duty: #338ced;
+    --page:      #0b111c;
+    --page-bg:   linear-gradient(180deg, #10213a 0, #0d1726 360px, #0b111c 820px);
+    --card:      rgb(19 27 42 / .86);
+    --card-line: rgb(255 255 255 / .06);
+    --glass:     rgb(13 20 32 / .72);
+    --surface:   #131b2a;
+    --surface-2: #182234;
+    --surface-3: #212c40;
+    --ink:       #e9eef5;
+    --ink-2:     #a2adbd;
+    --ink-3:     #6d7a8e;
+    --border:    #223047;
+    --grid:      #1c2738;
+    --axis:      #34425a;
+    --shadow:    0 1px 2px rgb(0 0 0 / .3), 0 10px 30px rgb(0 0 0 / .18);
+    --accent:     #5aa2f2;
+    --accent-ink: #8cc0f8;
+    --accent-bg:  #15263f;
+    --btn:        #eef2f7;
+    --btn-ink:    #14161b;
+    --btn-grad:   linear-gradient(180deg, #ffffff 0%, #dfe5ee 100%);
+    --brand:      #eef2f7;
+    --brand-ink:  #14161b;
+    --vout: #4b97f0;
+    --vref: #a2adbd;
+    --duty: #e8701c;
     --good-ink: #53c556;
     --good-bg:  #13261a;
     --warn-ink: #fbb315;
@@ -83,31 +98,38 @@
     --crit:     #e5484a;
     --crit-ink: #ff8b8b;
     --crit-bg:  #2f1718;
-    --focus:    #f47a2c;
-    --band:     rgb(236 236 241 / .07);
+    --focus:    #5aa2f2;
+    --band:     rgb(233 238 245 / .07);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page:      #0e0f12;
-  --surface:   #16181d;
-  --surface-2: #1c1f25;
-  --surface-3: #252830;
-  --ink:       #ececf1;
-  --ink-2:     #a3a3b0;
-  --ink-3:     #70707c;
-  --border:    #26292f;
-  --grid:      #22252b;
-  --axis:      #3a3d46;
-  --shadow:    0 1px 2px rgb(0 0 0 / .3);
-  --accent:     #f47a2c;
-  --accent-ink: #ff9a5c;
-  --accent-bg:  #2c1d13;
-  --btn:        #f47a2c;
-  --btn-ink:    #1a0c03;
-  --vout: #e76624;
-  --vref: #a3a3b0;
-  --duty: #338ced;
+  --page:      #0b111c;
+  --page-bg:   linear-gradient(180deg, #10213a 0, #0d1726 360px, #0b111c 820px);
+  --card:      rgb(19 27 42 / .86);
+  --card-line: rgb(255 255 255 / .06);
+  --glass:     rgb(13 20 32 / .72);
+  --surface:   #131b2a;
+  --surface-2: #182234;
+  --surface-3: #212c40;
+  --ink:       #e9eef5;
+  --ink-2:     #a2adbd;
+  --ink-3:     #6d7a8e;
+  --border:    #223047;
+  --grid:      #1c2738;
+  --axis:      #34425a;
+  --shadow:    0 1px 2px rgb(0 0 0 / .3), 0 10px 30px rgb(0 0 0 / .18);
+  --accent:     #5aa2f2;
+  --accent-ink: #8cc0f8;
+  --accent-bg:  #15263f;
+  --btn:        #eef2f7;
+  --btn-ink:    #14161b;
+  --btn-grad:   linear-gradient(180deg, #ffffff 0%, #dfe5ee 100%);
+  --brand:      #eef2f7;
+  --brand-ink:  #14161b;
+  --vout: #4b97f0;
+  --vref: #a2adbd;
+  --duty: #e8701c;
   --good-ink: #53c556;
   --good-bg:  #13261a;
   --warn-ink: #fbb315;
@@ -115,13 +137,13 @@
   --crit:     #e5484a;
   --crit-ink: #ff8b8b;
   --crit-bg:  #2f1718;
-  --focus:    #f47a2c;
-  --band:     rgb(236 236 241 / .07);
+  --focus:    #5aa2f2;
+  --band:     rgb(233 238 245 / .07);
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--page); }
+html { background: var(--page); background-image: var(--page-bg); background-attachment: fixed; min-height: 100%; }
 body { margin: 0; color: var(--ink); font: 400 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, dl, dd, ol { margin: 0; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -140,25 +162,27 @@ main { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 8px 28p
   position: sticky; top: 0; height: 100vh;
   display: flex; flex-direction: column; gap: 24px;
   padding: 22px 16px 16px;
-  background: var(--surface); border-right: 1px solid var(--border);
+  background: var(--glass); border-right: 1px solid var(--card-line);
+  backdrop-filter: blur(16px) saturate(1.3);
 }
 .brand-wrap { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
 .logo { width: 38px; height: 38px; flex: none; }
-.logo-bg { fill: var(--accent); }
-.logo-trace { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.logo-bg { fill: var(--brand); }
+.logo-trace { fill: none; stroke: var(--brand-ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .brand-txt { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
 .brand { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
 .brand-sub { font-size: 12px; color: var(--ink-2); }
 
 .nav { display: grid; gap: 2px; }
-.nav-sec { margin: 0 0 6px; padding: 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.nav-sec { margin: 0 0 6px; padding: 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .nav-a {
   display: flex; align-items: center; gap: 12px;
   height: 42px; padding: 0 12px; border-radius: 10px;
   color: var(--ink-2); text-decoration: none; font-weight: 500; font-size: 14px;
 }
-.nav-a:hover { background: var(--surface-2); color: var(--ink); }
-.nav-a[aria-current="page"] { background: var(--accent-bg); color: var(--accent-ink); font-weight: 600; }
+.nav-a:hover { background: rgb(255 255 255 / .55); color: var(--ink); }
+.nav-a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+.nav-a[aria-current="page"] .ic { color: var(--accent); }
 
 .side-info dl { display: grid; gap: 10px; padding: 0 12px; }
 .side-info dt { font-size: 12px; color: var(--ink-3); }
@@ -171,7 +195,7 @@ main { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 8px 28p
 .avatar {
   width: 36px; height: 36px; border-radius: 50%; flex: none;
   display: grid; place-items: center;
-  background: var(--accent); color: #fff; font-weight: 600; font-size: 15px;
+  background: var(--brand); color: var(--brand-ink); font-weight: 600; font-size: 15px;
 }
 .u-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .u-txt strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -182,7 +206,7 @@ main { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 8px 28p
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   min-height: 72px; padding: 12px 28px;
-  background: color-mix(in srgb, var(--page) 88%, transparent);
+  background: transparent;
   backdrop-filter: saturate(1.4) blur(10px);
 }
 .top-left { min-width: 0; }
@@ -232,8 +256,9 @@ main { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 8px 28p
 
 /* ---------- kartu ---------- */
 .card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  background: var(--card); border: 1px solid var(--card-line); border-radius: 16px;
   box-shadow: var(--shadow); min-width: 0;
+  backdrop-filter: blur(12px) saturate(1.2);
 }
 .ch {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -276,7 +301,7 @@ main { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 8px 28p
 .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; padding: 12px 16px 12px 20px; }
 .filter { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .filter.grow { flex: 1; }
-.f-label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); white-space: nowrap; }
+.f-label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
 .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--grid); }
 .seg button {
   height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent;
@@ -415,10 +440,10 @@ main { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 8px 28p
 .btn.icon svg .fillc { fill: var(--ink-2); stroke: none; }
 .btn.block { width: 100%; }
 .btn.primary {
-  height: 44px; background: var(--btn); border-color: var(--btn); color: var(--btn-ink); font-weight: 600; font-size: 15px;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--btn) 30%, transparent), inset 0 -2px 0 rgb(0 0 0 / .12);
+  height: 44px; background: var(--btn-grad); border-color: transparent; color: var(--btn-ink); font-weight: 600; font-size: 15px;
+  box-shadow: 0 6px 16px rgb(20 22 27 / .22), inset 0 1px 0 rgb(255 255 255 / .14);
 }
-.btn.primary:hover:not(:disabled) { background: var(--btn); border-color: var(--btn); filter: brightness(1.08); }
+.btn.primary:hover:not(:disabled) { background: var(--btn-grad); border-color: transparent; filter: brightness(1.15); }
 .btn.primary:disabled { background: var(--surface-3); border-color: var(--surface-3); color: var(--ink-3); box-shadow: none; }
 .btn.pending, .btn.primary.pending { background: var(--warn-bg); border-color: var(--warn); color: var(--warn-ink); font-weight: 600; box-shadow: none; }
 .btn.pending:hover:not(:disabled) { background: var(--warn-bg); border-color: var(--warn); }
