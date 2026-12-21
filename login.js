@@ -19,7 +19,16 @@ $('l-host').value = last.host || CFG.mqttHost || '';
 $('l-user').value = last.user || '';
 $('l-viewer').checked = !!last.viewer;
 $('l-remember').checked = !!store(() => localStorage.getItem(CRED_KEY));
-$('l-adv').open = !$('l-host').value;
+function setAdv(open) {
+  $('l-adv').hidden = !open;
+  $('l-adv-btn').setAttribute('aria-expanded', String(open));
+}
+setAdv(!$('l-host').value || !!last.viewer);   // alamat kosong atau mode pantau: tampilkan pengaturan
+$('l-adv-btn').onclick = () => {
+  const open = $('l-adv').hidden;
+  setAdv(open);
+  if (open) $('l-host').focus();
+};
 
 const err = QS.get('err');
 if (err) { $('l-err').textContent = err; $('l-err').hidden = false; }
@@ -28,8 +37,8 @@ if (err) { $('l-err').textContent = err; $('l-err').hidden = false; }
 $('l-show').onclick = () => {
   const show = $('l-pass').type === 'password';
   $('l-pass').type = show ? 'text' : 'password';
-  $('l-show').textContent = show ? 'Sembunyi' : 'Lihat';
   $('l-show').setAttribute('aria-pressed', String(show));
+  $('l-show').setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
   $('l-pass').focus();
 };
 
@@ -45,7 +54,7 @@ $('login-form').addEventListener('submit', (e) => {
   for (const id of ['l-user', 'l-pass', 'l-host']) $(id).removeAttribute('aria-invalid');
   if (missing.length) {
     missing.forEach(([id]) => $(id).setAttribute('aria-invalid', 'true'));
-    if (!c.host) $('l-adv').open = true;
+    if (!c.host) setAdv(true);
     $('l-err').textContent = !c.user || !c.pass ? 'Isi username dan password.' : 'Isi alamat broker di Pengaturan broker.';
     $('l-err').hidden = false;
     $(missing[0][0]).focus();

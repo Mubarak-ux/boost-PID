@@ -6,50 +6,90 @@
 <meta name="color-scheme" content="light">
 <title>Masuk · Boost converter PID</title>
 <link rel="preload" href="fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="login.css?v=5">
+<link rel="stylesheet" href="login.css?v=6">
 </head>
 <body>
-<main class="wrap">
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" class="logo-bg"/>
-      <path d="M7 21h5l3-10h3l3 6h4" class="logo-trace"/>
-    </svg>
-    <span>Boost PID</span>
-  </div>
+<div class="sky" aria-hidden="true">
+  <svg class="arcs" viewBox="0 0 1200 1200" preserveAspectRatio="xMidYMid slice">
+    <circle cx="600" cy="640" r="330"/>
+    <circle cx="600" cy="640" r="460"/>
+    <circle cx="600" cy="640" r="600"/>
+  </svg>
+  <div class="clouds"></div>
+</div>
 
+<a class="brand" href="./" aria-label="Boost PID">
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="8" class="logo-bg"/>
+    <path d="M7 21h5l3-10h3l3 6h4" class="logo-trace"/>
+  </svg>
+  <span>Boost PID</span>
+</a>
+
+<main class="card">
+  <div class="badge-ic" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M10 7l5 5-5 5M15 12H3M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg>
+  </div>
   <h1>Masuk ke dashboard</h1>
-  <p class="sub">Boost converter 12 → 24 V dengan kendali PID digital. Gunakan akun broker MQTT kelompokmu.</p>
+  <p class="sub">Pantau dan kendalikan boost converter 12 → 24 V dari mana saja.</p>
 
   <p class="err" id="l-err" role="alert" hidden></p>
 
   <form id="login-form" novalidate>
-    <label for="l-user">Username</label>
-    <input id="l-user" autocomplete="username" spellcheck="false" autocapitalize="none" placeholder="operator atau viewer" required>
-
-    <label for="l-pass">Password</label>
-    <div class="pass">
-      <input id="l-pass" type="password" autocomplete="current-password" required>
-      <button type="button" id="l-show" aria-label="Tampilkan password" aria-pressed="false">Lihat</button>
+    <div class="field">
+      <svg class="f-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      <label class="sr" for="l-user">Username</label>
+      <input id="l-user" autocomplete="username" spellcheck="false" autocapitalize="none" placeholder="Username (operator atau viewer)" required>
+    </div>
+    <div class="field">
+      <svg class="f-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <label class="sr" for="l-pass">Password</label>
+      <input id="l-pass" type="password" autocomplete="current-password" placeholder="Password" required>
+      <button type="button" class="eye" id="l-show" aria-label="Tampilkan password" aria-pressed="false">
+        <svg viewBox="0 0 24 24" class="eye-off"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A9.7 9.7 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.3 2.4-2.6 3.7M6.3 6.3C4.3 7.6 2.8 9.6 2 12c1 2.5 5 7 10 7 1.6 0 3.1-.4 4.4-1.1"/></svg>
+        <svg viewBox="0 0 24 24" class="eye-on"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
     </div>
 
-    <label class="check"><input type="checkbox" id="l-viewer"> Hanya memantau (kontrol dimatikan kecuali Stop)</label>
-    <label class="check"><input type="checkbox" id="l-remember"> Ingat saya di browser ini</label>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="l-remember"> Ingat saya</label>
+      <button type="button" class="link" id="l-adv-btn" aria-expanded="false" aria-controls="l-adv">Pengaturan broker</button>
+    </div>
+
+    <div class="adv" id="l-adv" hidden>
+      <div class="field">
+        <svg class="f-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+        <label class="sr" for="l-host">Alamat broker</label>
+        <input id="l-host" autocomplete="off" spellcheck="false" placeholder="Alamat broker EMQX (Address)" required>
+      </div>
+      <label class="check"><input type="checkbox" id="l-viewer"> Hanya memantau (kontrol dimatikan kecuali Stop)</label>
+      <p class="hint">Akun dibuat di EMQX Cloud → Access Control → Authentication.</p>
+    </div>
 
     <button class="go" type="submit" id="l-go">Masuk</button>
-
-    <details class="adv" id="l-adv">
-      <summary>Pengaturan broker</summary>
-      <label for="l-host">Alamat broker (Address)</label>
-      <input id="l-host" autocomplete="off" spellcheck="false" placeholder="contoh x1y2z3a4.ala.asia-southeast1.emqxsl.com" required>
-      <p class="hint">Akun dibuat di EMQX Cloud → Access Control → Authentication, bukan email akun EMQX.</p>
-    </details>
   </form>
 
-  <p class="demo">Tanpa board? <a href="index.html?demo">Buka mode demo</a></p>
+  <div class="sep"><span>atau buka tanpa login</span></div>
+
+  <nav class="alt" aria-label="Pilihan lain">
+    <a href="index.html?demo" title="Simulasi di browser, tanpa board">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" class="fill"/></svg>
+      <span>Demo</span>
+    </a>
+    <a href="http://192.168.4.1" title="Sambungkan dulu ke WiFi BOOST-PID">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" class="fill"/></svg>
+      <span>Lokal</span>
+    </a>
+    <a href="https://github.com/Mubarak-ux/boost-PID" title="Kode dashboard di GitHub" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.7.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>
+      <span>Repo</span>
+    </a>
+  </nav>
 </main>
 
-<script src="config.js?v=5"></script>
-<script src="login.js?v=5"></script>
+<p class="foot">Boost Converter PID · RP2040 + ESP32-C3 · EMQX Cloud</p>
+
+<script src="config.js?v=6"></script>
+<script src="login.js?v=6"></script>
 </body>
 </html>
