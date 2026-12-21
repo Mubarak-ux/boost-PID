@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Boost converter PID</title>
 <link rel="preload" href="fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script>
   // Mode online tanpa akun tersimpan: langsung ke halaman login (sebelum dashboard sempat tampil)
   (function () {
@@ -146,20 +146,6 @@
           </button>
         </section>
 
-        <div class="filters card">
-          <div class="filter">
-            <span class="f-label"><svg class="ic"><use href="#i-clock"/></svg>Rentang grafik</span>
-            <div class="seg" role="group" aria-label="Rentang grafik">
-              <button type="button" data-range="30" aria-pressed="true">30 detik</button>
-              <button type="button" data-range="120" aria-pressed="false">2 menit</button>
-              <button type="button" data-range="300" aria-pressed="false">5 menit</button>
-            </div>
-          </div>
-          <div class="filter grow">
-            <span class="meta" id="plot-meta">30 detik terakhir</span>
-          </div>
-          <button class="btn" id="b-freeze" aria-pressed="false" title="Hentikan grafik sementara untuk membaca respons step">Bekukan</button>
-        </div>
 
         <dl class="kpis">
           <div class="kpi card">
@@ -277,7 +263,21 @@
               <div class="pt" id="pt-fb" data-tone=""><span class="pt-n">Feedback</span><strong id="pv-fb">–</strong><span class="pt-lim">Vout &gt; 1 V saat jalan</span><span class="pt-s" id="ps-fb">–</span></div>
             </div>
           </section>
+        </div>
 
+        <div class="filters card">
+          <div class="filter">
+            <span class="f-label"><svg class="ic"><use href="#i-clock"/></svg>Rentang grafik</span>
+            <div class="seg" role="group" aria-label="Rentang grafik">
+              <button type="button" data-range="30" aria-pressed="true">30 detik</button>
+              <button type="button" data-range="120" aria-pressed="false">2 menit</button>
+              <button type="button" data-range="300" aria-pressed="false">5 menit</button>
+            </div>
+          </div>
+          <div class="filter grow">
+            <span class="meta" id="plot-meta">30 detik terakhir</span>
+          </div>
+          <button class="btn" id="b-freeze" aria-pressed="false" title="Hentikan grafik sementara untuk membaca respons step">Bekukan</button>
         </div>
       </section>
 
