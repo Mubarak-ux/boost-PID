@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Boost converter PID</title>
 <link rel="preload" href="fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=9">
 <script>
   // Mode online tanpa akun tersimpan: langsung ke halaman login (sebelum dashboard sempat tampil)
   (function () {
@@ -118,6 +118,33 @@
             <p id="subline">Data masuk 10 kali per detik setelah ESP32 dan RP2040 terhubung.</p>
           </div>
         </div>
+
+        <section class="card controls ctl-bar" aria-label="Kontrol converter">
+          <div class="ctl-head">
+            <span class="k-ic ctl-ic" aria-hidden="true"><svg><use href="#i-bolt"/></svg></span>
+            <div><h3>Kontrol converter</h3><p class="meta">Pilih setpoint 12 sampai 28 V, lalu nyalakan PID</p></div>
+          </div>
+          <div class="setpoint">
+            <button class="btn step" id="b-vdown" aria-label="Turunkan Vref 0.5 V">−0.5</button>
+            <label class="sp-val">
+              <input type="text" inputmode="decimal" autocomplete="off" class="num" id="n-vref" min="12" max="28" value="24" aria-label="Vref dalam volt">
+              <span>V</span>
+            </label>
+            <button class="btn step" id="b-vup" aria-label="Naikkan Vref 0.5 V">+0.5</button>
+          </div>
+          <div class="ctl-adj">
+            <input type="range" id="s-vref" min="12" max="28" step="0.5" value="24" aria-label="Geser Vref" title="Dikirim saat slider dilepas">
+            <div class="chips" role="group" aria-label="Lompat ke Vref">
+              <button class="chip" data-v="15">15 V</button>
+              <button class="chip" data-v="20">20 V</button>
+              <button class="chip" data-v="24">24 V</button>
+              <button class="chip" data-v="28">28 V</button>
+            </div>
+          </div>
+          <button class="btn primary ctl-go" id="b-start" title="Menyalakan PID dengan soft-start">
+            <svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>Mulai PID
+          </button>
+        </section>
 
         <div class="filters card">
           <div class="filter">
@@ -241,7 +268,7 @@
             </div>
           </section>
 
-          <section class="card span-8 prot-card" aria-label="Status proteksi">
+          <section class="card span-12 prot-card" aria-label="Status proteksi">
             <div class="ch"><div><h3>Status proteksi</h3><p class="meta">dicek RP2040 setiap siklus kendali</p></div><svg class="ic lg"><use href="#i-shield"/></svg></div>
             <div class="prot">
               <div class="pt" id="pt-ovp" data-tone=""><span class="pt-n">OVP</span><strong id="pv-ovp">–</strong><span class="pt-lim">Vout maks 30 V</span><span class="pt-s" id="ps-ovp">–</span></div>
@@ -251,27 +278,6 @@
             </div>
           </section>
 
-          <section class="card span-4 controls" aria-label="Setpoint">
-            <div class="ch"><div><h3>Setpoint</h3><p class="meta">12 sampai 28 V</p></div><svg class="ic lg"><use href="#i-target"/></svg></div>
-            <div class="cb">
-              <div class="setpoint">
-                <button class="btn step" id="b-vdown" aria-label="Turunkan Vref 0.5 V">−0.5</button>
-                <label class="sp-val">
-                  <input type="text" inputmode="decimal" autocomplete="off" class="num" id="n-vref" min="12" max="28" value="24" aria-label="Vref dalam volt">
-                  <span>V</span>
-                </label>
-                <button class="btn step" id="b-vup" aria-label="Naikkan Vref 0.5 V">+0.5</button>
-              </div>
-              <input type="range" id="s-vref" min="12" max="28" step="0.5" value="24" aria-label="Geser Vref" title="Dikirim saat slider dilepas">
-              <div class="chips" role="group" aria-label="Lompat ke Vref">
-                <button class="chip" data-v="15">15 V</button>
-                <button class="chip" data-v="20">20 V</button>
-                <button class="chip" data-v="24">24 V</button>
-                <button class="chip" data-v="28">28 V</button>
-              </div>
-              <button class="btn primary block" id="b-start" title="Menyalakan PID dengan soft-start">Mulai PID</button>
-            </div>
-          </section>
         </div>
       </section>
 
